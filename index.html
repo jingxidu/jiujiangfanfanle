@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 移动端视口关键设置：保证在手机浏览器中以正确比例显示 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>趣浔游 · 九江翻翻乐</title>
+    <style>
+        :root {
+            /* 主色调 #3F838A */
+            --bg: #e3f0f2;
+            --card-back: #3F838A;
+            --card-back-pattern: #2C5F65;
+            --card-front: #f6fdfe;
+            --gold: #D4A843;
+            --gold-light: #E5C16A;
+            --text-dark: #1A3C40;
+            --text-medium: #2C5F65;
+            --text-light: #4F7D84;
+            --accent: #C44F3A;
+            --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
+            --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.1);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-fast: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Noto Serif SC', 'STSong', 'Songti SC', 'KaiTi', '楷体', 'SimSun', '宋体', serif;
+            background: #d9ebee;
+            background-image: radial-gradient(ellipse at 15% 20%, rgba(63,131,138,0.1) 0%, transparent 55%),
+                              radial-gradient(ellipse at 85% 75%, rgba(63,131,138,0.06) 0%, transparent 55%);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .game-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 480px; /* 手机端最佳宽度 */
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* 头部区域 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: rgba(246, 253, 254, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 12px 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(63,131,138,0.3);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 图标修改点①：Logo图标（当前为“浔”字，可替换为图片） */
+        .game-logo {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, #3F838A, #1F4D52);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #e6f4f6;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(31,77,82,0.35);
+            flex-shrink: 0;
+            /* 如使用图片，可改为 background-image: url('logo.png'); background-size: cover; 并移除文字内容 */
+        }
+
+        .game-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #1A3C40;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+        .game-title .sub {
+            font-size: 0.55em;
+            font-weight: 400;
+            color: #3F838A;
+            letter-spacing: 1px;
+            display: block;
+        }
+
+        .header-stats {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.85em;
+            color: #2C5F65;
+            font-weight: 500;
+        }
+        .stat-value {
+            font-weight: 700;
+            color: #1A3C40;
+            font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+            min-width: 42px;
+            text-align: center;
+        }
+        .timer-value {
+            color: #3F838A;
+            font-size: 0.95em;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #3F838A, #2C5F65);
+            color: #e6f4f6;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: all var(--transition-fast);
+            box-shadow: 0 2px 8px rgba(31,77,82,0.3);
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .btn-restart:active {
+            transform: scale(0.95);
+        }
+
+        /* 卡牌网格 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            perspective: 1000px;
+        }
+
+        /* 卡牌容器 */
+        .card-container {
+            aspect-ratio: 3 / 4;
+            perspective: 700px;
+            cursor: pointer;
+        }
+        .card-container.matched {
+            pointer-events: none;
+        }
+        .card-container.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-container.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform var(--transition);
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            border-radius: var(--radius-sm);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 背面 */
+        .card-back {
+            background: linear-gradient(145deg, #3F838A, #1F4D52);
+            border: 2px solid #6BA4AC;
+            box-shadow: inset 0 0 0 3px rgba(255,255,255,0.12), var(--shadow-card);
+            z-index: 2;
+            transform: rotateY(0deg);
+            background-image:
+                repeating-linear-gradient(45deg, transparent, transparent 6px, rgba(255,255,255,0.03) 6px, rgba(255,255,255,0.03) 7px),
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.1) 0%, transparent 60%);
+        }
+        .card-back-inner {
+            text-align: center;
+            color: #cde9ec;
+            z-index: 3;
+        }
+        /* 图标修改点②：卡牌背面装饰（当前为“浔”字） */
+        .card-back-char {
+            font-size: 2.2em;
+            font-weight: 900;
+            color: #e6f4f6;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            letter-spacing: 1px;
+            line-height: 1;
+        }
+        .card-back-sub {
+            font-size: 0.6em;
+            color: #b3dce1;
+            letter-spacing: 2px;
+            margin-top: 2px;
+        }
+
+        /* 正面 */
+        .card-front {
+            background: linear-gradient(160deg, #ffffff, #f0f8f9);
+            border: 2px solid #6BA4AC;
+            box-shadow: inset 0 0 0 3px rgba(107,164,172,0.18), var(--shadow-card);
+            transform: rotateY(-180deg);
+            z-index: 1;
+            gap: 4px;
+            padding: 6px 4px;
+        }
+        /* 图标修改点③：卡面建筑图容器（当前为emoji或图片） */
+        .card-front .card-image {
+            width: 70%;
+            aspect-ratio: 1 / 1;
+            object-fit: contain;   /* 保持图片比例，完整显示 */
+            border-radius: 6px;
+            transition: transform var(--transition-fast);
+            /* 默认使用emoji时字体设置，若用图片则图片自动适应 */
+            font-size: 2.4em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-front .card-name {
+            font-size: 0.75em;
+            font-weight: 700;
+            color: #1A3C40;
+            letter-spacing: 1px;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        /* 匹配成功特效 */
+        .card-container.matched .card-front {
+            border-color: #D4A843 !important;
+            box-shadow: 0 0 0 4px rgba(212,167,69,0.3), 0 0 25px rgba(212,167,69,0.25), var(--shadow-card) !important;
+        }
+        .card-container.matched .card-front .card-image {
+            animation: emojiBounce 0.5s ease-out;
+        }
+        @keyframes emojiBounce {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.2); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+
+        /* 诗句弹窗 */
+        .poem-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            background: rgba(15,30,32,0.7);
+        }
+        .poem-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .poem-card {
+            background: rgba(20,40,42,0.94);
+            backdrop-filter: blur(18px);
+            border: 2px solid rgba(107,164,172,0.6);
+            border-radius: 18px;
+            padding: 22px 18px;
+            text-align: center;
+            max-width: 320px;
+            width: 85%;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transform: translateY(20px);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .poem-overlay.active .poem-card {
+            transform: translateY(0);
+        }
+        /* 图标修改点④：诗句弹窗图标 */
+        .poem-icon {
+            font-size: 2.5em;
+            margin-bottom: 4px;
+        }
+        .poem-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #e6d9b0;
+            letter-spacing: 2px;
+        }
+        .poem-text {
+            font-size: 0.95em;
+            color: #d4e2e3;
+            letter-spacing: 1px;
+            line-height: 1.7;
+            font-style: italic;
+            margin: 6px 0;
+        }
+        .poem-desc {
+            font-size: 0.75em;
+            color: #a4c2c7;
+            border-top: 1px solid rgba(107,164,172,0.3);
+            padding-top: 8px;
+            margin-top: 6px;
+        }
+
+        /* 完成弹窗 */
+        .complete-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15,30,32,0.8);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s;
+        }
+        .complete-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .complete-card {
+            background: linear-gradient(160deg, #ffffff, #f0f8f9);
+            border: 3px solid #6BA4AC;
+            border-radius: 20px;
+            padding: 28px 22px;
+            text-align: center;
+            max-width: 340px;
+            width: 88%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            transform: translateY(30px);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .complete-overlay.active .complete-card {
+            transform: translateY(0);
+        }
+        /* 图标修改点⑤：通关奖杯图标 */
+        .trophy {
+            font-size: 4em;
+            animation: trophyBounce 0.8s ease-out;
+        }
+        @keyframes trophyBounce {
+            0% { transform: translateY(-50px) scale(0.3); opacity: 0; }
+            50% { transform: translateY(6px) scale(1.1); opacity: 1; }
+            70% { transform: translateY(-4px) scale(0.95); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .congrats {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #1A3C40;
+            letter-spacing: 2px;
+        }
+        .title-earned {
+            display: inline-block;
+            background: linear-gradient(135deg, #3F838A, #1F4D52);
+            color: #e6f4f6;
+            padding: 8px 20px;
+            border-radius: 24px;
+            font-size: 1em;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin: 8px 0;
+        }
+        .time-display {
+            font-size: 1.6em;
+            font-weight: 900;
+            color: #3F838A;
+            margin: 6px 0;
+            font-family: 'SF Mono', monospace;
+        }
+        .btn-replay {
+            background: linear-gradient(135deg, #3F838A, #2C5F65);
+            color: #e6f4f6;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-top: 12px;
+            box-shadow: 0 4px 14px rgba(31,77,82,0.4);
+            font-family: inherit;
+        }
+        .btn-replay:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div class="header">
+        <div class="header-left">
+            <!-- 图标修改点①：Logo（当前为“浔”字） -->
+            <div class="game-logo">浔</div>
+            <div class="game-title">
+                趣浔游
+                <span class="sub">· 九江翻翻乐 ·</span>
+            </div>
+        </div>
+        <div class="header-stats">
+            <div class="stat-item">⏱️ <span class="stat-value timer-value" id="timer">00:00</span></div>
+            <div class="stat-item">✅ <span class="stat-value" id="matchCount">0/6</span></div>
+            <button class="btn-restart" id="btnRestart">🔄 重来</button>
+        </div>
+    </div>
+
+    <div class="card-grid" id="cardGrid"></div>
+</div>
+
+<!-- 诗句弹窗 -->
+<div class="poem-overlay" id="poemOverlay">
+    <div class="poem-card">
+        <div class="poem-icon" id="poemIcon"></div> <!-- 图标修改点④ -->
+        <div class="poem-title" id="poemTitle"></div>
+        <div class="poem-text" id="poemText"></div>
+        <div class="poem-desc" id="poemDesc"></div>
+    </div>
+</div>
+
+<!-- 完成弹窗 -->
+<div class="complete-overlay" id="completeOverlay">
+    <div class="complete-card">
+        <div class="trophy">🏆</div> <!-- 图标修改点⑤ -->
+        <div class="congrats">恭喜通关！</div>
+        <div class="title-earned" id="earnedTitle"></div>
+        <div class="time-display" id="finalTime"></div>
+        <div style="color:#4F7D84; letter-spacing:1px; font-size:0.8em;">已识浔阳六景，尽揽九江风华</div>
+        <button class="btn-replay" id="btnReplay">🔄 再游一回</button>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ==================== 🖼️ 建筑图修改指南 🖼️ ====================
+        // 方法一：使用图片替换emoji（推荐）
+        // 1. 将您的建筑图片放在与HTML同目录下，例如 images/xunyanglou.png
+        // 2. 修改下方 landmarks 数组中的 image 字段为图片路径
+        // 3. 将 useImage 设置为 true 即可全局启用图片模式
+        // 4. 如果某景点没有图片，可将image留空，会自动回退显示emoji
+        const USE_IMAGE_MODE = true; // 改为 true 启用自定义图片
+
+        const landmarks = [
+            { 
+                id: 'xunyanglou', 
+                name: '浔阳楼', 
+                emoji: '🏯',                           // 默认emoji
+                image: 'images/xunyanglou.png',        // 图标修改点③：自定义图片路径（替换emoji）
+                poem: '浔阳江头夜送客，枫叶荻花秋瑟瑟。', 
+                desc: '浔阳楼位于九江市浔阳区长江之滨，因白居易《琵琶行》而名扬天下。' 
+            },
+            { 
+                id: 'pipating', 
+                name: '琵琶亭', 
+                emoji: '🎵', 
+                image: 'images/pipating.png',
+                poem: '千呼万唤始出来，犹抱琵琶半遮面。', 
+                desc: '琵琶亭临长江而建，背倚庐山，为纪念白居易《琵琶行》而筑。' 
+            },
+            { 
+                id: 'suojiangta', 
+                name: '锁江塔', 
+                emoji: '🗼', 
+                image: 'images/suojiangta.png',
+                poem: '一塔巍巍锁大江，千年风雨证沧桑。', 
+                desc: '锁江塔始建于明代，是古代九江人民祈求风调雨顺的象征。' 
+            },
+            { 
+                id: 'donglinsi', 
+                name: '东林寺', 
+                emoji: '🛕', 
+                image: 'images/donglinsi.png',
+                poem: '庐山烟雨浙江潮，未到千般恨不消。', 
+                desc: '东林寺位于庐山西麓，是中国佛教净土宗发源地。' 
+            },
+            { 
+                id: 'yanshuiting', 
+                name: '烟水亭', 
+                emoji: '🏛️', 
+                image: 'images/yanshuiting.png',
+                poem: '烟水亭中望庐山，湖光山色尽收眼。', 
+                desc: '烟水亭坐落于九江市甘棠湖中，是九江著名的水上园林。' 
+            },
+            { 
+                id: 'lushanpubu', 
+                name: '庐山瀑布', 
+                emoji: '🌊', 
+                image: 'images/lushanpubu.png',
+                poem: '飞流直下三千尺，疑是银河落九天。', 
+                desc: '庐山瀑布以三叠泉最为壮丽，李白名篇让其名扬寰宇。' 
+            }
+        ];
+
+        // ==================== 游戏逻辑 ====================
+        const cardGrid = document.getElementById('cardGrid');
+        const timerEl = document.getElementById('timer');
+        const matchCountEl = document.getElementById('matchCount');
+        const poemOverlay = document.getElementById('poemOverlay');
+        const poemIcon = document.getElementById('poemIcon');
+        const poemTitle = document.getElementById('poemTitle');
+        const poemText = document.getElementById('poemText');
+        const poemDesc = document.getElementById('poemDesc');
+        const completeOverlay = document.getElementById('completeOverlay');
+        const earnedTitle = document.getElementById('earnedTitle');
+        const finalTime = document.getElementById('finalTime');
+        const btnRestart = document.getElementById('btnRestart');
+        const btnReplay = document.getElementById('btnReplay');
+
+        let cards = [];
+        let flippedContainers = [];
+        let matchedPairs = 0;
+        const totalPairs = 6;
+        let timerInterval = null;
+        let startTime = null;
+        let isLocked = false;
+        let gameStarted = false;
+        let poemTimeout = null;
+
+        // 根据 useImage 标志动态生成卡面内容
+        function getCardImageHTML(landmark) {
+            if (USE_IMAGE_MODE && landmark.image && landmark.image.trim() !== '') {
+                // 使用自定义图片
+                return `<img src="${landmark.image}" alt="${landmark.name}" class="card-image" style="font-size:0;">`;
+            } else {
+                // 使用emoji作为图标
+                return `<span class="card-image">${landmark.emoji}</span>`;
+            }
+        }
+
+        function initGame() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            if (poemTimeout) clearTimeout(poemTimeout);
+            poemTimeout = null;
+            startTime = null;
+            matchedPairs = 0;
+            flippedContainers = [];
+            isLocked = false;
+            gameStarted = false;
+            timerEl.textContent = '00:00';
+            matchCountEl.textContent = '0/6';
+            poemOverlay.classList.remove('active');
+            completeOverlay.classList.remove('active');
+
+            let cardData = [];
+            landmarks.forEach((landmark, index) => {
+                cardData.push({ pairId: index, landmark: landmark, uniqueId: index * 2 });
+                cardData.push({ pairId: index, landmark: landmark, uniqueId: index * 2 + 1 });
+            });
+            for (let i = cardData.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cardData[i], cardData[j]] = [cardData[j], cardData[i]];
+            }
+            cards = cardData;
+            renderCards();
+        }
+
+        function renderCards() {
+            cardGrid.innerHTML = '';
+            cards.forEach((card, index) => {
+                const container = document.createElement('div');
+                container.className = 'card-container';
+                container.dataset.index = index;
+                container.dataset.pairId = card.pairId;
+                container.dataset.uniqueId = card.uniqueId;
+                container.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-back">
+                            <div class="card-back-inner">
+                                <!-- 图标修改点②：卡牌背面图标（当前为“浔”字） -->
+                                <div class="card-back-char">浔</div>
+                                <div class="card-back-sub">趣 浔 游</div>
+                            </div>
+                        </div>
+                        <div class="card-face card-front">
+                            ${getCardImageHTML(card.landmark)}
+                            <span class="card-name">${card.landmark.name}</span>
+                        </div>
+                    </div>
+                `;
+                container.addEventListener('click', () => onCardClick(container));
+                cardGrid.appendChild(container);
+            });
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            startTime = Date.now();
+            timerInterval = setInterval(updateTimer, 200);
+            updateTimer();
+        }
+
+        function updateTimer() {
+            if (!startTime) return;
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const mins = Math.floor(elapsed / 60);
+            const secs = elapsed % 60;
+            timerEl.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            updateTimer();
+        }
+
+        function getElapsedSeconds() {
+            if (!startTime) return 0;
+            return Math.floor((Date.now() - startTime) / 1000);
+        }
+
+        function onCardClick(container) {
+            if (isLocked || container.classList.contains('flipped') || container.classList.contains('matched') ||
+                flippedContainers.length >= 2 || poemOverlay.classList.contains('active') || completeOverlay.classList.contains('active')) return;
+            if (!gameStarted) { gameStarted = true; startTimer(); }
+            container.classList.add('flipped');
+            flippedContainers.push(container);
+            if (flippedContainers.length === 2) {
+                isLocked = true;
+                const [c1, c2] = flippedContainers;
+                if (c1.dataset.pairId === c2.dataset.pairId && c1.dataset.uniqueId !== c2.dataset.uniqueId) {
+                    handleMatch(c1, c2);
+                } else {
+                    handleMismatch(c1, c2);
+                }
+            }
+        }
+
+        function handleMatch(c1, c2) {
+            setTimeout(() => {
+                c1.classList.add('matched', 'flipped');
+                c2.classList.add('matched', 'flipped');
+                matchedPairs++;
+                matchCountEl.textContent = matchedPairs + '/6';
+                flippedContainers = [];
+                isLocked = false;
+                const landmark = landmarks[parseInt(c1.dataset.pairId)];
+                showPoemPopup(landmark);
+                if (matchedPairs >= totalPairs) {
+                    poemTimeout = setTimeout(() => { hidePoemPopup(); stopTimer(); setTimeout(showCompletePopup, 300); }, 1800);
+                } else {
+                    poemTimeout = setTimeout(() => { hidePoemPopup(); }, 2000);
+                }
+            }, 250);
+        }
+
+        function handleMismatch(c1, c2) {
+            setTimeout(() => {
+                c1.classList.remove('flipped');
+                c2.classList.remove('flipped');
+                flippedContainers = [];
+                isLocked = false;
+            }, 700);
+        }
+
+        function showPoemPopup(landmark) {
+            // 图标修改点④：弹窗图标同步使用图片或emoji
+            if (USE_IMAGE_MODE && landmark.image && landmark.image.trim() !== '') {
+                poemIcon.innerHTML = `<img src="${landmark.image}" alt="${landmark.name}" style="width:60px; height:60px; object-fit:contain;">`;
+            } else {
+                poemIcon.textContent = landmark.emoji;
+            }
+            poemTitle.textContent = '「' + landmark.name + '」';
+            poemText.textContent = landmark.poem;
+            poemDesc.textContent = landmark.desc;
+            poemOverlay.classList.add('active');
+        }
+
+        function hidePoemPopup() {
+            poemOverlay.classList.remove('active');
+            if (poemTimeout) { clearTimeout(poemTimeout); poemTimeout = null; }
+        }
+
+        poemOverlay.addEventListener('click', function(e) {
+            if (e.target === poemOverlay && matchedPairs < totalPairs) hidePoemPopup();
+        });
+
+        function showCompletePopup() {
+            const seconds = getElapsedSeconds();
+            finalTime.textContent = '用时 ' + seconds + ' 秒';
+            let title;
+            if (seconds <= 20) title = '🏅 九江活地图';
+            else if (seconds <= 40) title = '🌟 浔阳通';
+            else if (seconds <= 70) title = '🚶 江州行者';
+            else if (seconds <= 110) title = '🌿 庐山访客';
+            else title = '🌸 初遇九江';
+            earnedTitle.textContent = title;
+            completeOverlay.classList.add('active');
+        }
+
+        function hideCompletePopup() {
+            completeOverlay.classList.remove('active');
+        }
+
+        btnRestart.addEventListener('click', ()=>{ stopTimer(); hidePoemPopup(); hideCompletePopup(); initGame(); });
+        btnReplay.addEventListener('click', ()=>{ hideCompletePopup(); hidePoemPopup(); initGame(); });
+        document.addEventListener('keydown', function(e) {
+            if ((e.key==='r'||e.key==='R') && !e.target.closest('button') && !e.target.closest('input')) {
+                stopTimer(); hidePoemPopup(); hideCompletePopup(); initGame();
+            }
+            if (e.key==='Escape' && poemOverlay.classList.contains('active') && matchedPairs<totalPairs) hidePoemPopup();
+        });
+
+        initGame();
+    })();
+</script>
+</body>
+</html>
